@@ -2,14 +2,13 @@ import { useMemo } from 'react';
 import { MODALITY_LABEL } from '../../data/plan2023';
 import { Combo, comboSets } from '../../engine/electives';
 import { getSubject } from '../../engine/core';
-import { weeklyOf } from '../../engine/hours';
 import { useStore } from '../../store/AppStore';
 import { Bar, Callout, HabChips, PageHead, Stat, StatusSelect, fmt } from '../components/common';
 import { FilterBar, reqSummary, useFilterState, useFilteredSubjects } from '../components/subject';
 import { useUI } from '../ui-context';
 
 export function ElectivasPage() {
-  const { plan, analysis: a, data, setSelection, setSettings } = useStore();
+  const { plan, analysis: a, data, setSelection } = useStore();
   const { openSubject, toast } = useUI();
   const c = a.credits, h = a.hours;
   const [f, setF] = useFilterState('electiva');
@@ -56,10 +55,9 @@ export function ElectivasPage() {
         <div className="mb">
           <h2>Combinaciones para llegar a {c.required} créditos</h2>
           <p className="small muted">Se analizaron {cs.total.toLocaleString('es-AR')} combinaciones mínimas (sin electivas sobrantes) entre las electivas no aprobadas.</p>
-          {h.electEstimateUnavailable && <div className="mb"><Callout tone="warn"><span className="small">El documento no informa la carga horaria de las electivas, por eso las comparaciones por horas necesitan que ingreses las horas semanales (columna «hs/sem»). Sin ese dato se comparan por cantidad de materias.</span></Callout></div>}
           <div className="grid g2">
             <ComboCard title="Menos materias" hint="Menor cantidad de electivas." combos={cs.minCount} />
-            <ComboCard title="Menos horas de cursado" hint="Menor carga total estimada (requiere horas cargadas)." combos={cs.minHours} empty="Sin datos de horas suficientes: ingresá las horas semanales de las electivas." />
+            <ComboCard title="Menos horas de cursado" hint="Menor carga total estimada." combos={cs.minHours} />
             <ComboCard title="Cursable con mi situación actual" hint="Todas habilitadas hoy (o ya regulares/en curso)." combos={cs.cursableNow} empty="Hoy no hay una combinación completa 100% cursable." />
             <ComboCard title="Menos trabajo restante (cursadas + finales)" hint="Prioriza las que ya tenés regulares o en curso: menos cursadas nuevas y finales." combos={cs.minWork} />
             <ComboCard title="Más cercana a 20 sin excederse" hint="Mínimo sobrante de créditos." combos={cs.closest} />
@@ -68,10 +66,10 @@ export function ElectivasPage() {
       )}
 
       <h2>Todas las electivas</h2>
-      <p className="small muted">Marcá «Intención» para proyectar créditos y horas. Las horas semanales de electivas no figuran en el documento: podés cargarlas acá.</p>
+      <p className="small muted">Marcá «Intención» para proyectar créditos y horas. La carga horaria semanal de cada electiva equivale a sus créditos.</p>
       <FilterBar f={f} set={setF} hideKind />
       <div className="tbl-wrap"><table>
-        <thead><tr><th>Intención</th><th>Electiva</th><th>Nivel</th><th>Créd.</th><th>Modalidad</th><th>hs/sem</th><th>Estado</th><th>Disponibilidad</th><th>Correlativas</th><th>Requisitos pendientes</th></tr></thead>
+        <thead><tr><th>Intención</th><th>Electiva</th><th>Nivel</th><th>Créd.</th><th>Modalidad</th><th>hs/sem (= créditos)</th><th>Estado</th><th>Disponibilidad</th><th>Correlativas</th><th>Requisitos pendientes</th></tr></thead>
         <tbody>
           {list.map((s) => {
             const e = a.evals[s.id];
@@ -80,7 +78,7 @@ export function ElectivasPage() {
               <tr key={s.id} className="clickable" onClick={() => openSubject(s.id)}>
                 <td onClick={(ev) => ev.stopPropagation()}><input type="checkbox" aria-label={`Intención de cursar ${s.name}`} checked={sel.has(s.id)} disabled={e.status === 'aprobada'} onChange={() => toggle(s.id)} /></td>
                 <td className="strong">{s.name}</td><td>{s.level}</td><td>{s.credits}</td><td className="nowrap">{MODALITY_LABEL[s.modality]}</td>
-                <td onClick={(ev) => ev.stopPropagation()}><input type="number" min={0} style={{ width: 62 }} placeholder="—" aria-label={`Horas semanales de ${s.name}`} value={data.settings.electiveHours[s.id] ?? ''} onChange={(ev) => { const v = Number(ev.target.value); const eh = { ...data.settings.electiveHours }; if (ev.target.value === '' || v <= 0) delete eh[s.id]; else eh[s.id] = v; setSettings({ electiveHours: eh }); }} />{weeklyOf(s, data.settings) == null ? '' : ''}</td>
+                <td>{s.weeklyHours}</td>
                 <td><StatusSelect id={s.id} compact /></td><td><HabChips id={s.id} /></td><td className="xs muted nowrap">{reqSummary(s)}</td><td className="small">{pend}</td>
               </tr>
             );

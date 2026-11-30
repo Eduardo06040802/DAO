@@ -50,7 +50,7 @@ const OBLIGATORIAS: Row[] = [
 type ERow = [string, number, Modality, number[], number[], number];
 const ELECTIVAS: ERow[] = [
   ['Backend de Aplicaciones', 3, '2C', [14, 13], [6], 4],
-  ['Green Software', 4, '1C-2C', [30], [20], 3],
+  ['Green Software', 4, '1C-2C', [20, 19], [14, 13], 3],
   ['Gestión Industrial de la Producción', 4, '1C', [19], [8, 16], 3],
   ['Gestión de la Mejora de los Procesos', 4, '1C-2C', [19], [8, 16], 3],
   ['Desarrollo y Operaciones devOPS', 4, '2C', [19, 20, 23], [13, 14], 3],
@@ -77,18 +77,18 @@ for (const [id, name, level, modality, hours, reg, apr] of OBLIGATORIAS) {
   subjects.push({ id: s(id), name, kind: 'obligatoria', level, modality, weeklyHours: hours, credits: null, reqRegular: reg.map(s), reqApproved: apr.map(s) });
 }
 ELECTIVAS.forEach(([name, level, modality, reg, apr, credits], i) => {
-  subjects.push({ id: `E${i + 1}`, name, kind: 'electiva', level, modality, weeklyHours: null, credits, reqRegular: reg.map(s), reqApproved: apr.map(s) });
+  subjects.push({ id: `E${i + 1}`, name, kind: 'electiva', level, modality, weeklyHours: credits, credits, reqRegular: reg.map(s), reqApproved: apr.map(s) });
 });
 
 const byId = (id: string) => subjects.find((x) => x.id === id)!;
 // (***) Seminario Integrador: para rendir, aprobar todas las materias previas (1 a 23).
+byId('99').kind = 'intermedio';
 byId('99').rendirAprobadas = Array.from({ length: 23 }, (_, i) => s(i + 1));
-byId('99').note = 'Para rendir el Seminario Integrador y acceder al título de Analista: aprobar las materias 1 a 23.';
+byId('99').note = 'No es obligatoria: sirve para el título intermedio de Analista. Para rendirla: aprobar las materias 1 a 23.';
 // (**) Proyecto Final: para rendir, aprobar todas las asignaturas previas del Plan de Estudios.
 const pf = byId('36');
 pf.rendirAprobadas = subjects.filter((x) => x.kind === 'obligatoria' && x.id !== '36').map((x) => x.id);
-pf.needsPPS = true;
-pf.note = 'Para rendir: aprobar todas las asignaturas previas del plan. Para inscribirse: Práctica Profesional Supervisada acreditada.';
+pf.note = 'Para rendir: aprobar todas las asignaturas previas del plan. La Práctica Profesional Supervisada no se modela como condición.';
 
 export const PLAN_2023: Plan = {
   id: 'isi-2023',

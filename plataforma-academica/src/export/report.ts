@@ -20,7 +20,7 @@ export function buildReport(plan: Plan, data: PersonalData, a: Analysis): Sheet[
     rows: plan.subjects.map((s) => {
       const e = a.evals[s.id], st = data.states[s.id];
       const hab = e.status === 'aprobada' ? 'Aprobada' : e.habilitadaCursar ? 'Habilitada para cursar' : e.habilitadoRendir ? 'Final habilitado' : e.status === 'regular' ? 'Final no habilitado' : e.status === 'cursando' ? 'En curso' : 'Bloqueada para cursar';
-      return [s.kind === 'obligatoria' ? s.id : '', s.name, s.kind === 'obligatoria' ? 'Obligatoria' : 'Electiva', s.level, MODALITY_LABEL[s.modality], weeklyOf(s, data.settings) ?? 'sin dato', s.credits ?? '', STATUS_LABEL[e.status] + (a.expired.has(s.id) ? ' (vencida)' : ''), st?.nota ?? '', st?.fechaAprobacion ?? '', st?.vencimientoRegularidad ?? '', hab, st?.obs ?? ''];
+      return [s.kind !== 'electiva' ? s.id : '', s.name, s.kind === 'obligatoria' ? 'Obligatoria' : s.kind === 'intermedio' ? 'Título intermedio' : 'Electiva', s.level, MODALITY_LABEL[s.modality], weeklyOf(s, data.settings) ?? 'sin dato', s.credits ?? '', STATUS_LABEL[e.status] + (a.expired.has(s.id) ? ' (vencida)' : ''), st?.nota ?? '', st?.fechaAprobacion ?? '', st?.vencimientoRegularidad ?? '', hab, st?.obs ?? ''];
     }),
   };
   const pend: Sheet = {

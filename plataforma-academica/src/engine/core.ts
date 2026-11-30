@@ -6,8 +6,6 @@ export interface Ctx {
   /** Estado EFECTIVO de cada materia (ya considera regularidad vencida). */
   st: Record<string, Status>;
   settings: Settings;
-  /** Práctica Profesional Supervisada acreditada (o supuesta en proyecciones). */
-  pps: boolean;
 }
 
 export interface Req {
@@ -20,7 +18,7 @@ export interface Req {
 export interface SubjectEval {
   id: string;
   status: Status;
-  cursar: { requirements: Req[]; missing: Req[]; ppsMissing: boolean; met: boolean };
+  cursar: { requirements: Req[]; missing: Req[]; met: boolean };
   rendir: { requirements: Req[]; missing: Req[]; met: boolean };
   /** No cursada / libre y con todos los requisitos para cursar. */
   habilitadaCursar: boolean;
@@ -71,18 +69,10 @@ function mkReq(ctx: Ctx, id: string, type: Req['type']): Req {
   return { id, type, have, met: type === 'regular' ? satisfiesRegular(have) : satisfiesApproved(have) };
 }
 
-/** Requisitos para RENDIR: aprobadas. Incluye (según configuración) las de la columna "Regular". */
-export function rendirRequirementIds(ctx: Ctx, s: Subject): string[] {
-  const ids = new Set<string>();
-  if (ctx.settings.rendirExigeAprobadasRegulares) s.reqRegular.forEach((x) => ids.add(x));
-  s.reqApproved.forEach((x) => ids.add(x));
-  (s.rendirAprobadas ?? []).forEach((x) => ids.add(x));
-  return [...ids];
-}
 
 function nameOf(ctx: Ctx, id: string) {
   const s = getSubject(ctx.plan, id);
-  return s.kind === 'obligatoria' ? `${s.name} (${s.id})` : s.name;
+  return s.kind !== 'electiva' ? `${s.name} (${s.id})` : s.name;
 }
 
 function actionFor(ctx: Ctx, r: Req): string {
@@ -111,23 +101,28 @@ export function evaluateSubject(ctx: Ctx, s: Subject): SubjectEval {
   const status = ctx.st[s.id] ?? 'no_cursada';
   const cReqs = [...s.reqRegular.map((id) => mkReq(ctx, id, 'regular')), ...s.reqApproved.map((id) => mkReq(ctx, id, 'aprobada'))];
   const cMissing = cReqs.filter((r) => !r.met);
-  const ppsMissing = !!s.needsPPS && !ctx.pps;
-  const cMet = cMissing.length === 0 && !ppsMissing;
+  const cMet = cMissing.length === 0;
 
-  const rReqs = rendirRequirementIds(ctx, s).map((id) => mkReq(ctx, id, 'aprobada'));
+  // Para rendir rigen las mismas correlativas que para cursar (+ la condición explícita de las notas al pie).
+  const extra = new Set(s.rendirAprobadas ?? []);
+  const rReqs = [
+    ...s.reqRegular.filter((id) => !extra.has(id)).map((id) => mkReq(ctx, id, 'regular')),
+    ...s.reqApproved.filter((id) => !extra.has(id)).map((id) => mkReq(ctx, id, 'aprobada')),
+    ...[...extra].map((id) => mkReq(ctx, id, 'aprobada')),
+  ];
   const rMissing = rReqs.filter((r) => !r.met);
   const rMet = rMissing.length === 0;
 
   const habilitadaCursar = (status === 'no_cursada' || status === 'libre') && cMet;
   const habilitadoRendir = status === 'regular' && rMet;
-  const label = s.kind === 'obligatoria' ? `«${s.name}»` : `«${s.name}» (electiva)`;
+  const label = s.kind !== 'electiva' ? `«${s.name}»` : `«${s.name}» (electiva)`;
 
   let cursarReason: string;
   if (status === 'aprobada') cursarReason = `${label} ya está aprobada.`;
   else if (status === 'regular') cursarReason = `${label} ya está regular: no necesitás volver a cursarla.`;
   else if (status === 'cursando') cursarReason = `Estás cursando ${label}.`;
   else if (cMet) cursarReason = `Podés cursar ${label}: cumplís todas las correlatividades.`;
-  else cursarReason = `No podés cursar ${label} porque necesitás ${describeMissing(ctx, cMissing, ppsMissing ? ['acreditar la Práctica Profesional Supervisada'] : [])}.`;
+  else cursarReason = `No podés cursar ${label} porque necesitás ${describeMissing(ctx, cMissing)}.`;
 
   let rendirReason: string;
   if (status === 'aprobada') rendirReason = `${label} ya está aprobada.`;
@@ -135,12 +130,12 @@ export function evaluateSubject(ctx: Ctx, s: Subject): SubjectEval {
     rendirReason = status === 'libre'
       ? `No podés rendir ${label}: tu regularidad está vencida. Hay que recursarla (o consultar condición libre en tu facultad).`
       : `No podés rendir ${label} todavía: primero tenés que regularizarla.`;
-  } else if (rMet) rendirReason = `Podés rendir el final de ${label}: la tenés regular y cumplís las correlatividades de aprobación.`;
+  } else if (rMet) rendirReason = `Podés rendir el final de ${label}: la tenés regular y cumplís las mismas correlativas que para cursar.`;
   else rendirReason = `No podés rendir el final de ${label} porque necesitás ${describeMissing(ctx, rMissing)}.`;
 
   return {
     id: s.id, status,
-    cursar: { requirements: cReqs, missing: cMissing, ppsMissing, met: cMet },
+    cursar: { requirements: cReqs, missing: cMissing, met: cMet },
     rendir: { requirements: rReqs, missing: rMissing, met: rMet },
     habilitadaCursar, habilitadoRendir, completa: status === 'aprobada',
     cursarReason, rendirReason,

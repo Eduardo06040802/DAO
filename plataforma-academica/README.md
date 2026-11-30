@@ -13,8 +13,9 @@ Plataforma web de seguimiento y planificación académica (React + TypeScript + 
 - `engine/` — `core` (correlatividades), `credits`, `hours`, `electives` (combinaciones), `analyze` (indicadores), `finals` (recomendador), `simulator`, `planner`, `assistant`, `bottlenecks`.
 - `export/` — reportes PDF/Excel/CSV. `ui/` — páginas y componentes.
 
-## Supuestos (editables en Configuración)
-1. Columna «Regular» = para cursar, regular o aprobada; columna «Aprobada» = para cursar, aprobada. Para rendir se exige aprobar ambas (criterio UTN habitual; el PDF lo explicita sólo para Seminario y Proyecto Final).
-2. El PDF no trae horas de las electivas ni horas totales: la «carga horaria» se toma como semanal; las totales son estimadas (semanas configurables); las horas de electivas las cargás vos.
-3. La normativa de la excepción de 30 hs no está en los documentos: sólo se sigue el umbral horario y una lista propia de requisitos.
-4. Práctica Profesional Supervisada: casilla en Configuración (condición para Proyecto Final).
+## Criterios del plan (confirmados por el usuario)
+1. Para rendir un final rigen las **mismas correlativas que para cursar**; además, Proyecto Final exige aprobar todas las obligatorias previas.
+2. La carga horaria semanal de cada electiva **equivale a sus créditos**.
+3. **Seminario Integrador no es obligatoria**: es del título intermedio (Analista); no cuenta en el avance, horas ni planes.
+4. La Práctica Profesional Supervisada **no** se modela como condición.
+5. Las horas totales son una estimación (semanas configurables); la normativa de la excepción de 30 hs no está en los documentos, por eso sólo se sigue el umbral horario.

@@ -57,7 +57,7 @@ export function evaluatePeriods(plan: Plan, p: PersonalData, today = todayISO())
   for (const pe of periods) {
     const st: Record<string, Status> = { ...base };
     for (const q of periods) if (q.id !== pe.id && effOrd(q) <= startOrd(pe)) q.items.forEach((it) => applyOutcome(st, it.id, it.outcome));
-    const a = analyze({ plan, states: p.states, settings: p.settings, selection: p.electiveSelection, today, statusOverride: st, pps: true });
+    const a = analyze({ plan, states: p.states, settings: p.settings, selection: p.electiveSelection, today, statusOverride: st });
     const items: PeriodItemResult[] = pe.items.map((it) => {
       const s = getSubject(plan, it.id);
       const e = a.evals[it.id];
@@ -84,7 +84,7 @@ export function evaluatePeriods(plan: Plan, p: PersonalData, today = todayISO())
     // Resultado: qué se habilita al finalizar
     const after = { ...st };
     pe.items.forEach((it) => applyOutcome(after, it.id, it.outcome));
-    const a2 = analyze({ plan, states: p.states, settings: p.settings, selection: p.electiveSelection, today, statusOverride: after, pps: true });
+    const a2 = analyze({ plan, states: p.states, settings: p.settings, selection: p.electiveSelection, today, statusOverride: after });
     const inPeriod = new Set(pe.items.map((i) => i.id));
     const willEnable = a2.enabledCursar.filter((id) => !a.enabledCursar.includes(id) && !inPeriod.has(id));
     let weekly = 0, total = 0, unknown = 0, credits = 0;
@@ -96,7 +96,6 @@ export function evaluatePeriods(plan: Plan, p: PersonalData, today = todayISO())
       if (s.kind === 'electiva' && it.outcome === 'aprobada') credits += s.credits ?? 0;
     }
     const ws: string[] = [];
-    if (unknown) ws.push(`${unknown} materia(s) sin dato de carga horaria (electivas): ingresala en Configuración para un total exacto.`);
     results.push({ period: pe, items, count: pe.items.length, weekly, total, creditsProjected: credits, unknownHours: unknown, warnings: ws, willEnable });
   }
   return results;
@@ -136,8 +135,6 @@ export function suggestPlan(plan: Plan, p: PersonalData, strategy: Strategy, par
   const settings = p.settings;
   const st: Record<string, Status> = { ...effectiveStatuses(plan, p.states, today).st };
   const notes: string[] = ['Escenario ESTIMADO: el documento no informa oferta, horarios ni cupos futuros.'];
-  if (!plan.subjects.some((s) => s.kind === 'electiva' && weeklyOf(s, settings) != null)) notes.push('Las electivas no tienen carga horaria en el documento: en el cálculo de horas semanales cuentan como 0 hs salvo que las ingreses en Configuración.');
-  notes.push('Se asume la Práctica Profesional Supervisada acreditada antes de Proyecto Final.');
   const cap = Math.max(1, params.maxWeekly);
   const periods: Period[] = [];
   const pending: { eff: number; id: string; outcome: 'regular' | 'aprobada' }[] = [];
@@ -153,7 +150,7 @@ export function suggestPlan(plan: Plan, p: PersonalData, strategy: Strategy, par
 
   if (params.optimista) {
     // Una pasada: finales hoy habilitados se asumen aprobados al comenzar el plan.
-    const a0 = analyze({ plan, states: p.states, settings, selection: p.electiveSelection, today, statusOverride: st, pps: true });
+    const a0 = analyze({ plan, states: p.states, settings, selection: p.electiveSelection, today, statusOverride: st });
     a0.enabledFinals.forEach((id) => { st[id] = 'aprobada'; });
     if (a0.enabledFinals.length) {
       periods.push({ id: newId('p'), year: params.startYear, term: 'F', items: a0.enabledFinals.map((id) => ({ id, outcome: 'aprobada' as const })), estimated: true });
@@ -171,7 +168,7 @@ export function suggestPlan(plan: Plan, p: PersonalData, strategy: Strategy, par
       for (const q of pending) if (q.eff <= ord) { applyOutcome(st, q.id, q.outcome); }
       for (let i = pending.length - 1; i >= 0; i--) if (pending[i].eff <= ord) pending.splice(i, 1);
       ongoingAnnual = ongoingAnnual.filter((x) => x.until > ord);
-      const a = analyze({ plan, states: p.states, settings, selection: p.electiveSelection, today, statusOverride: st, pps: true });
+      const a = analyze({ plan, states: p.states, settings, selection: p.electiveSelection, today, statusOverride: st });
       if (completed(a) && !pending.length) { const l = periods[periods.length - 1]; finishes = l ? `${l.year} ${l.term}` : 'ya completaste la carrera'; break outer; }
       const thr = settings.unidadExcepcion === 'semanal' ? a.hours.pendingWeekly : a.hours.pendingTotal;
       if (strategy === 'excepcion' && thr <= settings.umbralExcepcion) { hit = `${y} ${term}`; break outer; }
@@ -182,7 +179,7 @@ export function suggestPlan(plan: Plan, p: PersonalData, strategy: Strategy, par
 
       const pend = new Set(plan.subjects.filter((s) => st[s.id] !== 'aprobada' && st[s.id] !== 'regular').map((s) => s.id));
       const cands = plan.subjects.filter((s) => {
-        if (!a.evals[s.id].habilitadaCursar || planned.has(s.id) || inProg.has(s.id)) return false;
+        if (s.kind === 'intermedio' || !a.evals[s.id].habilitadaCursar || planned.has(s.id) || inProg.has(s.id)) return false;
         if (s.modality === 'A') return term === '1C';
         return termsOf(s).includes(term);
       });

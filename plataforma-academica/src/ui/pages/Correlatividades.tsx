@@ -133,7 +133,7 @@ export function CorrelatividadesPage() {
                   onClick={() => { if (!drag.current?.moved) setSel(sel === s.id ? null : s.id); }} onDoubleClick={() => openSubject(s.id)}>
                   <title>{`${s.name} — ${e.status}${blocked ? ' (bloqueada)' : ''}\n${e.status === 'regular' ? e.rendirReason : e.cursarReason}`}</title>
                   <rect width={W} height={H} rx={9} fill={STATUS_FILL[e.status]} stroke={stroke} strokeWidth={role ? 3 : 1.6} strokeDasharray={blocked && !role ? '5 3' : undefined} />
-                  <text x={8} y={18} fontWeight={650}>{(s.kind === 'obligatoria' ? `${s.id} · ` : '') + (s.name.length > 27 ? s.name.slice(0, 26) + '…' : s.name)}</text>
+                  <text x={8} y={18} fontWeight={650}>{(s.kind !== 'electiva' ? `${s.id} · ` : '') + (s.name.length > 27 ? s.name.slice(0, 26) + '…' : s.name)}</text>
                   <text x={8} y={35} fontSize={10} style={{ fill: 'var(--muted)' }}>{`${e.status === 'no_cursada' ? 'pendiente' : e.status} · ${s.weeklyHours != null ? s.weeklyHours + ' hs' : s.credits + ' cr.'}${blocked ? ' · 🔒' : e.habilitadaCursar ? ' · 🔓' : e.habilitadoRendir ? ' · final ✔' : ''}`}</text>
                   {bn.has(s.id) && <text x={W - 20} y={18} fontSize={13}>⚠</text>}
                 </g>

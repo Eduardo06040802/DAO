@@ -1,7 +1,7 @@
 // ===== Tipos del dominio =====
 
 export type Status = 'no_cursada' | 'cursando' | 'regular' | 'aprobada' | 'libre';
-export type Kind = 'obligatoria' | 'electiva';
+export type Kind = 'obligatoria' | 'electiva' | 'intermedio'; // intermedio: Seminario Integrador (título de Analista), no obligatoria
 export type Term = '1C' | '2C';
 export type Modality = 'A' | '1C' | '2C' | '1C-2C' | '2C-1C';
 
@@ -13,7 +13,7 @@ export interface Subject {
   kind: Kind;
   level: number;
   modality: Modality;
-  /** Carga horaria SEMANAL según el plan. null = el documento no la informa (electivas). */
+  /** Carga horaria SEMANAL (electivas: equivale a sus créditos). */
   weeklyHours: number | null;
   /** Créditos que otorga (sólo electivas). */
   credits: number | null;
@@ -23,8 +23,6 @@ export interface Subject {
   reqApproved: string[];
   /** Condición explícita para RENDIR (notas al pie): materias que deben estar aprobadas. */
   rendirAprobadas?: string[];
-  /** Requiere Práctica Profesional Supervisada para inscribirse (nota al pie). */
-  needsPPS?: boolean;
   note?: string;
 }
 
@@ -56,8 +54,6 @@ export type Theme = 'light' | 'dark' | 'system';
 
 export interface Settings {
   theme: Theme;
-  /** Para rendir se exige aprobar también las correlativas de la columna "Regular" (régimen UTN habitual). */
-  rendirExigeAprobadasRegulares: boolean;
   /** Las materias "cursando" se cuentan como carga pendiente hasta regularizarlas. */
   contarCursandoComoPendiente: boolean;
   umbralAlerta: number; // 32
@@ -67,10 +63,6 @@ export interface Settings {
   semanasAnual: number;
   semanasCuatrimestral: number;
   diasAlertaVencimiento: number;
-  /** Carga horaria semanal ingresada por el usuario para electivas (no figura en el documento). */
-  electiveHours: Record<string, number>;
-  /** Práctica Profesional Supervisada completada (condición previa de Proyecto Final). */
-  ppsDone: boolean;
 }
 
 export type SimOutcome = 'cursando' | 'regular' | 'aprobada';

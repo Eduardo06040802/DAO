@@ -107,7 +107,6 @@ export function insights(plan: Plan, pd: PersonalData, a: Analysis, today?: stri
   } else if (ex.value - pd.settings.umbralAlerta <= 20) {
     out.push({ id: 'exc', tone: 'warn', title: `Estás a ${ex.toAlert} ${unit} de alcanzar el umbral de alerta de la excepción (${pd.settings.umbralAlerta}).`, basis: `Carga pendiente ${ex.value} ${unit} menos umbral ${pd.settings.umbralAlerta}.`, go: 'excepcion' });
   }
-  if (h.incomplete) out.push({ id: 'hsE', tone: 'warn', title: 'El cálculo de horas pendientes es incompleto: faltan horas de electivas.', detail: 'El documento no informa la carga horaria de las electivas. Ingresala en Configuración.', basis: 'Electivas elegidas o estimadas sin dato de horas.', go: 'configuracion' });
 
   // Cuello de botella
   const bn = bottlenecks(a)[0];

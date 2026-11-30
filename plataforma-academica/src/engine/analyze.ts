@@ -81,7 +81,6 @@ export interface AnalyzeInput {
   today?: string;
   /** Sobrescribe los estados efectivos (simulaciones/planificador). */
   statusOverride?: Record<string, Status>;
-  pps?: boolean;
 }
 
 const pct = (a: number, b: number) => (b === 0 ? 0 : Math.round((a / b) * 1000) / 10);
@@ -90,7 +89,7 @@ export function analyze(input: AnalyzeInput): Analysis {
   const { plan, states, settings, selection } = input;
   const eff = effectiveStatuses(plan, states, input.today ?? todayISO());
   const st = input.statusOverride ?? eff.st;
-  const ctx: Ctx = { plan, st, settings, pps: input.pps ?? settings.ppsDone };
+  const ctx: Ctx = { plan, st, settings };
   const evals = evaluateAll(ctx);
   const credits = creditsSummary(ctx, evals, selection);
 

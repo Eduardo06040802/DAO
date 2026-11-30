@@ -67,7 +67,6 @@ export function ExcepcionPage() {
             <li>Electivas: sólo las necesarias para completar créditos (elegidas, o la combinación mínima estimada): <strong>{fmt(ex.unit === 'semanal' ? a.hours.electPendientes.weekly + (a.hours.electEstimate?.weekly ?? 0) : a.hours.electPendientes.total + (a.hours.electEstimate?.total ?? 0))}</strong>{a.hours.electEstimate ? ' (estimación mínima)' : ''}.</li>
             <li>Los finales no suman carga de cursado. No se cuentan todas las electivas disponibles.</li>
           </ul>
-          {ex.incomplete && <Callout tone="warn"><span className="small">Cálculo incompleto: el documento no trae la carga horaria de las electivas. Ingresala en <a href="#" onClick={(e) => { e.preventDefault(); go('electivas'); }}>Electivas</a> para que se incluya.</span></Callout>}
         </div>
         <div className="card">
           <h2>Materias que podrían reducir la carga</h2>

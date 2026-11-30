@@ -8,7 +8,6 @@ export const BACKUP_APP = 'plan-academico-isi';
 
 export const defaultSettings = (): Settings => ({
   theme: 'system',
-  rendirExigeAprobadasRegulares: true,
   contarCursandoComoPendiente: true,
   umbralAlerta: 32,
   umbralExcepcion: 30,
@@ -16,8 +15,6 @@ export const defaultSettings = (): Settings => ({
   semanasAnual: 32,
   semanasCuatrimestral: 16,
   diasAlertaVencimiento: 90,
-  electiveHours: {},
-  ppsDone: false,
 });
 
 export const emptyPersonal = (plan: Plan): PersonalData => ({
@@ -54,11 +51,8 @@ export function sanitize(raw: any, plan: Plan): { data: PersonalData; warnings: 
   if (dropped) warnings.push(`${dropped} materia(s) de la copia no existen en el Plan 2023 y se ignoraron.`);
   const ds = defaultSettings();
   const rs = raw.settings ?? {};
-  const eh: Record<string, number> = {};
-  for (const [k, v] of Object.entries<any>(rs.electiveHours ?? {})) if (ids.has(k) && typeof v === 'number' && v > 0) eh[k] = v;
   const settings: Settings = {
     theme: ['light', 'dark', 'system'].includes(rs.theme) ? rs.theme : ds.theme,
-    rendirExigeAprobadasRegulares: bool(rs.rendirExigeAprobadasRegulares, ds.rendirExigeAprobadasRegulares),
     contarCursandoComoPendiente: bool(rs.contarCursandoComoPendiente, ds.contarCursandoComoPendiente),
     umbralAlerta: num(rs.umbralAlerta, ds.umbralAlerta, 0, 10000),
     umbralExcepcion: num(rs.umbralExcepcion, ds.umbralExcepcion, 0, 10000),
@@ -66,8 +60,6 @@ export function sanitize(raw: any, plan: Plan): { data: PersonalData; warnings: 
     semanasAnual: num(rs.semanasAnual, ds.semanasAnual, 1, 60),
     semanasCuatrimestral: num(rs.semanasCuatrimestral, ds.semanasCuatrimestral, 1, 40),
     diasAlertaVencimiento: num(rs.diasAlertaVencimiento, ds.diasAlertaVencimiento, 0, 3650),
-    electiveHours: eh,
-    ppsDone: bool(rs.ppsDone, false),
   };
   const okId = (x: any) => typeof x === 'string' && ids.has(x);
   const outcomes = ['cursando', 'regular', 'aprobada'];

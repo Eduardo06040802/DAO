@@ -62,7 +62,7 @@ export function finalImpact(input: AnalyzeInput, base: Analysis, id: string): Fi
     if (st !== 'no_cursada' && st !== 'libre') continue;
     const b = base.evals[x.id], a = after.evals[x.id];
     if (!a.habilitadaCursar && a.cursar.missing.length < b.cursar.missing.length) {
-      closer.push({ id: x.id, remaining: describeMissing(after.ctx, a.cursar.missing, a.cursar.ppsMissing ? ['acreditar la Práctica Profesional Supervisada'] : []) });
+      closer.push({ id: x.id, remaining: describeMissing(after.ctx, a.cursar.missing) });
     }
   }
   const desc = descendantsOf(plan, id);

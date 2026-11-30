@@ -18,10 +18,17 @@ function pd(map: Record<string, Status>, extra: Partial<PersonalData> = {}): Per
 const run = (d: PersonalData) => analyze({ plan, states: d.states, settings: d.settings, selection: d.electiveSelection, today: TODAY });
 
 describe('datos del plan', () => {
-  it('37 obligatorias y 19 electivas; 20 créditos', () => {
-    expect(plan.subjects.filter((s) => s.kind === 'obligatoria')).toHaveLength(37);
+  it('36 obligatorias, Seminario como título intermedio y 19 electivas; 20 créditos', () => {
+    expect(plan.subjects.filter((s) => s.kind === 'obligatoria')).toHaveLength(36);
+    expect(plan.subjects.find((s) => s.id === '99')!.kind).toBe('intermedio');
     expect(plan.subjects.filter((s) => s.kind === 'electiva')).toHaveLength(19);
     expect(plan.creditsRequired).toBe(20);
+  });
+  it('Green Software y horas de electivas = créditos', () => {
+    const g = plan.subjects.find((x) => x.name === 'Green Software')!;
+    expect(g.reqRegular).toEqual(['20', '19']);
+    expect(g.reqApproved).toEqual(['14', '13']);
+    plan.subjects.filter((x) => x.kind === 'electiva').forEach((x) => expect(x.weeklyHours).toBe(x.credits));
   });
   it('toda correlativa referencia una materia existente', () => {
     const ids = new Set(plan.subjects.map((s) => s.id));
@@ -62,12 +69,15 @@ describe('motor de correlatividades', () => {
     expect(a.evals['9'].habilitadaCursar).toBe(false);
     expect(a.expired.has('1')).toBe(true);
   });
-  it('final: requiere regular + correlativas aprobadas (incluye columna Regular)', () => {
-    let a = run(pd({ '1': 'regular', '2': 'regular', '9': 'regular' }));
-    expect(a.evals['9'].habilitadoRendir).toBe(false); // faltan 1 y 2 aprobadas
-    expect(a.evals['9'].rendirReason).toContain('aprobar');
-    a = run(pd({ '1': 'aprobada', '2': 'aprobada', '9': 'regular' }));
-    expect(a.evals['9'].habilitadoRendir).toBe(true);
+  it('final: mismas correlativas que para cursar (regular donde pide regular, aprobada donde pide aprobada)', () => {
+    // AM II pide REGULARES 1 y 2: con ambas regulares el final está habilitado
+    expect(run(pd({ '1': 'regular', '2': 'regular', '9': 'regular' })).evals['9'].habilitadoRendir).toBe(true);
+    // Economía pide APROBADAS 1 y 2
+    let a = run(pd({ '1': 'regular', '2': 'regular', '18': 'regular' }));
+    expect(a.evals['18'].habilitadoRendir).toBe(false);
+    expect(a.evals['18'].rendirReason).toContain('aprobar');
+    a = run(pd({ '1': 'aprobada', '2': 'aprobada', '18': 'regular' }));
+    expect(a.evals['18'].habilitadoRendir).toBe(true);
   });
   it('Seminario Integrador: para rendir exige aprobar 1 a 23', () => {
     const m: Record<string, Status> = { '99': 'regular' };
@@ -76,18 +86,17 @@ describe('motor de correlatividades', () => {
     m['23'] = 'regular';
     expect(run(pd(m)).evals['99'].habilitadoRendir).toBe(false);
   });
-  it('Proyecto Final: exige PPS para cursar y todas las previas para rendir', () => {
+  it('Proyecto Final: sin práctica como condición; para rendir exige aprobar todas las obligatorias previas', () => {
     const m: Record<string, Status> = {};
     for (const s of plan.subjects) if (s.kind === 'obligatoria' && s.id !== '36') m[s.id] = 'aprobada';
     const d = pd(m);
-    expect(run(d).evals['36'].habilitadaCursar).toBe(false);
-    expect(run(d).evals['36'].cursarReason).toContain('Práctica Profesional Supervisada');
-    d.settings.ppsDone = true;
     expect(run(d).evals['36'].habilitadaCursar).toBe(true);
     d.states['36'] = { status: 'regular' };
     expect(run(d).evals['36'].habilitadoRendir).toBe(true);
     d.states['35'] = { status: 'regular' };
     expect(run(d).evals['36'].habilitadoRendir).toBe(false);
+    d.states['35'] = { status: 'aprobada' }; d.states['99'] = { status: 'no_cursada' }; // Seminario no es obligatoria
+    expect(run(d).evals['36'].habilitadoRendir).toBe(true);
   });
   it('el motivo de bloqueo indica acciones concretas', () => {
     const a = run(pd({ '5': 'aprobada', '6': 'regular', '13': 'regular', '16': 'no_cursada' }));
@@ -127,21 +136,16 @@ describe('créditos electivos', () => {
 describe('carga horaria', () => {
   it('suma horas semanales de las pendientes sin mezclar con totales', () => {
     const a = run(pd({}));
-    expect(a.hours.obligAll.weekly).toBe(142);
-    expect(a.hours.obligPendientes.weekly).toBe(142);
+    expect(a.hours.obligAll.weekly).toBe(138);
+    expect(a.hours.obligPendientes.weekly).toBe(138);
     expect(a.hours.obligAll.total).toBeGreaterThan(a.hours.obligAll.weekly);
   });
-  it('no cuenta todas las electivas como horas pendientes', () => {
+  it('no cuenta todas las electivas como horas pendientes; estima el mínimo con horas = créditos', () => {
     const a = run(pd({}));
     expect(a.hours.electPendientes.count).toBe(0);
-    expect(a.hours.electEstimateUnavailable).toBe(true); // el documento no trae horas de electivas
-  });
-  it('estimación con horas de electivas ingresadas', () => {
-    const d = pd({});
-    plan.subjects.filter((s) => s.kind === 'electiva').forEach((s) => (d.settings.electiveHours[s.id] = 4));
-    const a = run(d);
     expect(a.hours.electEstimate).not.toBeNull();
-    expect(a.hours.electEstimate!.weekly % 4).toBe(0);
+    expect(a.hours.electEstimate!.weekly).toBeGreaterThanOrEqual(20);
+    expect(a.hours.pendingWeekly).toBe(138 + a.hours.electEstimate!.weekly);
   });
   it('cursando cuenta como pendiente sólo si se configura', () => {
     const d = pd({ '1': 'cursando' });
@@ -177,9 +181,10 @@ describe('excepción de 30 horas', () => {
   });
   it('32 hs es alerta y 33 no', () => {
     const d = pd({});
-    d.settings.umbralAlerta = 142; d.settings.umbralExcepcion = 130;
+    const tot = run(d).hours.pendingWeekly;
+    d.settings.umbralAlerta = tot; d.settings.umbralExcepcion = tot - 12;
     expect(run(d).exception.level).toBe('proximo');
-    d.settings.umbralAlerta = 141;
+    d.settings.umbralAlerta = tot - 1;
     expect(run(d).exception.level).toBe('lejos');
   });
 });
@@ -196,11 +201,11 @@ describe('recomendador y simulador', () => {
     expect(r2.habilitados.map((f) => f.id)).not.toContain('9');
   });
   it('un final no habilitado se informa con su faltante', () => {
-    const d = pd({ '1': 'regular', '2': 'regular', '9': 'regular' });
+    const d = pd({ '1': 'regular', '2': 'regular', '18': 'regular' });
     const i = { plan, states: d.states, settings: d.settings, selection: [], today: TODAY };
     const r = recommendFinals(i, analyze(i), 'general');
-    expect(r.habilitados.map((f) => f.id)).not.toContain('9');
-    const f9 = r.noHabilitados.find((f) => f.id === '9')!;
+    expect(r.habilitados.map((f) => f.id)).not.toContain('18');
+    const f9 = r.noHabilitados.find((f) => f.id === '18')!;
     expect(f9.faltante).toContain('No podés rendir');
   });
   it('aprobar un regular habilita materias (impacto)', () => {

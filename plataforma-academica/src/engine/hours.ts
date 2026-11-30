@@ -2,10 +2,8 @@
 import type { Settings, Subject } from '../domain/types';
 
 /** Horas SEMANALES: dato del plan (obligatorias) o ingresado por el usuario (electivas). null = sin dato. */
-export function weeklyOf(s: Subject, settings: Settings): number | null {
-  if (s.weeklyHours != null) return s.weeklyHours;
-  const v = settings.electiveHours[s.id];
-  return typeof v === 'number' && v > 0 ? v : null;
+export function weeklyOf(s: Subject, _settings: Settings): number | null {
+  return s.weeklyHours;
 }
 export function weeksOf(s: Subject, settings: Settings): number {
   return s.modality === 'A' ? settings.semanasAnual : settings.semanasCuatrimestral;

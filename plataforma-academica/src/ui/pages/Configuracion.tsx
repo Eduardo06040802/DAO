@@ -34,12 +34,10 @@ export function ConfiguracionPage() {
         <div className="card">
           <h2>Apariencia</h2>
           <label className="f">Tema<select value={s.theme} onChange={(e) => setSettings({ theme: e.target.value as never })}><option value="system">Según el sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
-          <h2 className="mt">Práctica Profesional Supervisada</h2>
-          <label className="row"><input type="checkbox" checked={s.ppsDone} onChange={(e) => setSettings({ ppsDone: e.target.checked })} /> Ya acredité la PPS (condición previa para inscribirme a Proyecto Final)</label>
         </div>
         <div className="card">
           <h2>Supuestos de cálculo</h2>
-          <label className="row small"><input type="checkbox" checked={s.rendirExigeAprobadasRegulares} onChange={(e) => setSettings({ rendirExigeAprobadasRegulares: e.target.checked })} /> Para rendir un final, exigir aprobadas también las correlativas de la columna «Regular» (criterio habitual UTN; el PDF sólo lo explicita para Seminario y Proyecto Final)</label>
+          <p className="small muted">Para rendir un final rigen las mismas correlativas que para cursar (más la condición explícita de Proyecto Final: aprobar todas las obligatorias previas).</p>
           <label className="row small mt"><input type="checkbox" checked={s.contarCursandoComoPendiente} onChange={(e) => setSettings({ contarCursandoComoPendiente: e.target.checked })} /> Contar las materias «Cursando» como carga pendiente hasta regularizarlas</label>
           <div className="grid g2 mt">
             <label className="f">Umbral de alerta (hs)<input type="number" min={0} value={s.umbralAlerta} onChange={num('umbralAlerta')} /></label>
