@@ -52,7 +52,7 @@ export function CorrelatividadesPage() {
         }
       }
     };
-    const obl = visible.filter((s) => s.kind === 'obligatoria');
+    const obl = visible.filter((s) => s.kind !== 'electiva');
     place(obl, TOP);
     const rows = Math.max(0, ...plan.levels.map((l) => obl.filter((s) => s.level === l).length));
     place(visible.filter((s) => s.kind === 'electiva'), TOP + rows * (H + GY) + (rows ? 60 : 0));
